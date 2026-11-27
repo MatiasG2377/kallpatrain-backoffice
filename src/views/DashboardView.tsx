@@ -48,7 +48,7 @@ export function DashboardView() {
 
       {isError ? (
         <div className="mb-6 rounded-xl border border-status-error/40 bg-status-error/10 p-4 text-sm text-status-error">
-          No se pudo cargar el resumen desde el backend. Verifica que la API esté activa.
+          No pudimos cargar el resumen en este momento. Intenta recargar la página en unos segundos.
         </div>
       ) : null}
 
