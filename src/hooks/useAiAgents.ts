@@ -4,6 +4,7 @@ import type { IAiAgentPreviewRequest, ICreateAiAgentPayload, IUpdateAiAgentPaylo
 import { OVERVIEW_QUERY_KEY } from './useOverview';
 
 export const AI_AGENTS_QUERY_KEY = ['admin', 'ai-agents'] as const;
+export const AI_LOGS_QUERY_KEY = ['admin', 'ai-logs'] as const;
 
 export function useAiAgents() {
   return useQuery({
@@ -50,5 +51,22 @@ export function usePreviewAiAgent() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload?: IAiAgentPreviewRequest }) =>
       aiAgentsService.preview(id, payload),
+  });
+}
+
+export function useAiExecutionLogs(agentKey?: string) {
+  return useQuery({
+    queryKey: [...AI_LOGS_QUERY_KEY, agentKey ?? 'all'] as const,
+    queryFn: () => aiAgentsService.listLogs({ limit: 30, agentKey }),
+  });
+}
+
+export function useGenerateUserPlan() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) => aiAgentsService.generatePlanForUser(userId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: AI_LOGS_QUERY_KEY });
+    },
   });
 }

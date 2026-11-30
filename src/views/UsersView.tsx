@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AlertTriangle, Eye, Search, Shield } from 'lucide-react';
-import { Modal, PageHeader, StatusBadge } from '@/components';
+import { Modal, PageHeader, StatusBadge, WeekdayStrip } from '@/components';
 import {
   useAuth,
   useToggleUserStatus,
@@ -43,8 +43,8 @@ export function UsersView() {
   return (
     <div>
       <PageHeader
-        title="Usuarios y Atletas"
-        description="Consulta estado de onboarding, alertas médicas PAR-Q, equipo asignado y permisos de acceso."
+        title="Atletas y Usuarios"
+        description="Expediente deportivo, agenda semanal fuerza/running, alertas PAR-Q y control de roles."
       />
 
       <div className="mb-5 rounded-2xl border border-border-subtle bg-bg-card p-4">
@@ -55,7 +55,7 @@ export function UsersView() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nombre o correo..."
-            className="w-full rounded-xl border border-border-subtle bg-bg-base py-2.5 pr-3.5 pl-10 text-sm text-text-primary outline-none focus:border-magma"
+            className="w-full rounded-xl border border-border-subtle py-2.5 pr-3.5 pl-10 text-sm text-text-primary outline-none focus:border-magma"
           />
         </div>
       </div>
@@ -70,7 +70,7 @@ export function UsersView() {
                 <th className="px-4 py-3.5 font-medium">Onboarding</th>
                 <th className="px-4 py-3.5 font-medium">Seguridad PAR-Q</th>
                 <th className="px-4 py-3.5 font-medium">Cuenta</th>
-                <th className="px-5 py-3.5 text-right font-medium">Detalle</th>
+                <th className="px-5 py-3.5 text-right font-medium">Expediente</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle">
@@ -99,7 +99,7 @@ export function UsersView() {
                       <select
                         value={u.role}
                         onChange={(e) => void handleRoleChange(u.id, e.target.value as UserRole)}
-                        className="rounded-lg border border-border-subtle bg-bg-base px-2.5 py-1 font-mono text-xs text-text-primary outline-none focus:border-magma"
+                        className="rounded-lg border border-border-subtle px-2.5 py-1 font-mono text-xs text-text-primary outline-none focus:border-magma"
                       >
                         <option value="user">user</option>
                         <option value="admin">admin</option>
@@ -145,7 +145,7 @@ export function UsersView() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-text-secondary transition hover:border-magma/50 hover:text-text-primary"
                       >
                         <Eye className="h-3.5 w-3.5" />
-                        Inspeccionar
+                        Ver ficha
                       </button>
                     </td>
                   </tr>
@@ -159,7 +159,7 @@ export function UsersView() {
       <Modal
         isOpen={Boolean(selectedUserId)}
         onClose={() => setSelectedUserId(null)}
-        title={detail?.user.full_name || detail?.user.email || 'Detalle de atleta'}
+        title={detail?.user.full_name || detail?.user.email || 'Expediente de atleta'}
         subtitle={detail?.user.email}
       >
         {detailLoading || !detail ? (
@@ -180,61 +180,83 @@ export function UsersView() {
               <StatusBadge variant="neutral">Métricas: {detail.metrics_count}</StatusBadge>
             </div>
 
+            {detail.profile?.medical_clearance_required ? (
+              <div className="flex items-center gap-2.5 rounded-xl border border-status-warning/40 bg-status-warning/10 p-3 text-xs text-status-warning">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>
+                  Este atleta marcó una alerta en el cuestionario PAR-Q y requiere clearance médico antes de alta intensidad.
+                </span>
+              </div>
+            ) : null}
+
             {detail.profile ? (
-              <div className="grid gap-3 rounded-xl border border-border-subtle bg-bg-base p-4 sm:grid-cols-2">
-                <div>
-                  <p className="text-xs text-text-muted">Objetivo principal</p>
-                  <p className="font-mono text-xs text-text-primary">
-                    {detail.profile.primary_goal ?? 'No definido'}
-                  </p>
+              <div className="space-y-4">
+                <div className="rounded-xl border border-border-subtle bg-bg-base p-4">
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-text-secondary">
+                      Distribución semanal
+                    </p>
+                    <div className="flex items-center gap-3 text-[11px] text-text-muted">
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-magma" /> Fuerza
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-status-info" /> Running
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-amber-fire" /> Doble
+                      </span>
+                    </div>
+                  </div>
+                  <WeekdayStrip
+                    strengthDays={detail.profile.strength_weekdays}
+                    runningDays={detail.profile.running_weekdays}
+                  />
                 </div>
-                <div>
-                  <p className="text-xs text-text-muted">Tono de coaching</p>
-                  <p className="font-mono text-xs text-text-primary">
-                    {detail.profile.coaching_tone ?? 'No definido'}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-text-muted">Días Fuerza</p>
-                  <p className="font-mono text-xs text-text-secondary">
-                    {detail.profile.strength_weekdays?.join(', ') || 'Sin definir'}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-text-muted">Días Running</p>
-                  <p className="font-mono text-xs text-text-secondary">
-                    {detail.profile.running_weekdays?.join(', ') || 'Sin definir'}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-text-muted">Sueño promedio / Altitud</p>
-                  <p className="font-mono text-xs text-text-secondary">
-                    {detail.profile.avg_sleep_hours ?? '—'} h ·{' '}
-                    {detail.profile.city_altitude_meters ?? 0} msnm
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-text-muted">Años entrenando</p>
-                  <p className="font-mono text-xs text-text-secondary">
-                    {detail.profile.years_training ?? '—'} años
-                  </p>
-                </div>
-                {detail.profile.training_why ? (
-                  <div className="sm:col-span-2">
-                    <p className="text-xs text-text-muted">¿Por qué entrena?</p>
-                    <p className="mt-0.5 text-xs text-text-primary">
-                      {detail.profile.training_why}
+
+                <div className="grid gap-3 rounded-xl border border-border-subtle bg-bg-base p-4 sm:grid-cols-2">
+                  <div>
+                    <p className="text-xs text-text-muted">Objetivo principal</p>
+                    <p className="font-mono text-xs text-text-primary">
+                      {detail.profile.primary_goal ?? 'No definido'}
                     </p>
                   </div>
-                ) : null}
-                {detail.profile.notes_for_ai ? (
-                  <div className="sm:col-span-2">
-                    <p className="text-xs text-text-muted">Notas para la IA</p>
-                    <p className="mt-0.5 text-xs text-text-secondary">
-                      {detail.profile.notes_for_ai}
+                  <div>
+                    <p className="text-xs text-text-muted">Tono de coaching</p>
+                    <p className="font-mono text-xs text-text-primary">
+                      {detail.profile.coaching_tone ?? 'No definido'}
                     </p>
                   </div>
-                ) : null}
+                  <div>
+                    <p className="text-xs text-text-muted">Sueño promedio / Altitud</p>
+                    <p className="tabular-nums font-mono text-xs text-text-secondary">
+                      {detail.profile.avg_sleep_hours ?? '—'} h ·{' '}
+                      {detail.profile.city_altitude_meters ?? 0} msnm
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-text-muted">Experiencia</p>
+                    <p className="tabular-nums font-mono text-xs text-text-secondary">
+                      {detail.profile.years_training ?? '—'} años entrenando
+                    </p>
+                  </div>
+                  {detail.profile.training_why ? (
+                    <div className="sm:col-span-2">
+                      <p className="text-xs text-text-muted">¿Por qué entrena?</p>
+                      <p className="mt-0.5 text-xs text-text-primary">
+                        {detail.profile.training_why}
+                      </p>
+                    </div>
+                  ) : null}
+                  {detail.profile.notes_for_ai ? (
+                    <div className="sm:col-span-2">
+                      <p className="text-xs text-text-muted">Notas para la IA</p>
+                      <p className="mt-0.5 text-xs text-text-secondary">
+                        {detail.profile.notes_for_ai}
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
               </div>
             ) : (
               <p className="rounded-xl border border-border-subtle bg-bg-base p-4 text-xs text-text-muted">

@@ -45,3 +45,10 @@ export function useDeleteExercise() {
     },
   });
 }
+
+export function useUploadExerciseMedia() {
+  return useMutation({
+    mutationFn: ({ file, slugHint }: { file: File; slugHint?: string }) =>
+      exercisesService.uploadMedia(file, slugHint),
+  });
+}

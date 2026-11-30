@@ -161,3 +161,45 @@ export async function apiRequest<T>(
 
   return payload as T;
 }
+
+export async function apiUploadFile<T>(
+  path: string,
+  formData: FormData,
+  token?: string | null,
+): Promise<T> {
+  const authToken = token !== undefined ? token : getStoredToken();
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+  };
+  if (authToken) {
+    headers.Authorization = `Bearer ${authToken}`;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path), {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      'No pudimos conectar con el servidor para subir el archivo. Verifica tu conexión.',
+    );
+  }
+
+  let payload: unknown = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    const errBody = payload as IApiErrorBody | null;
+    throw new ApiError(response.status, humanizeDetail(response.status, errBody?.detail));
+  }
+
+  return payload as T;
+}

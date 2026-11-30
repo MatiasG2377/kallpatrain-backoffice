@@ -2,6 +2,7 @@ import type {
   AgentTriggerAction,
   EquipmentCategory,
   ExerciseCategory,
+  ExerciseTrackingType,
   ExperienceLevel,
   MovementPattern,
   RaceDistance,
@@ -31,6 +32,13 @@ export const EXPERIENCE_LEVEL_LABELS: Record<ExperienceLevel, string> = {
   beginner: 'Principiante',
   intermediate: 'Intermedio',
   advanced: 'Avanzado',
+};
+
+export const EXERCISE_TRACKING_TYPE_LABELS: Record<ExerciseTrackingType, string> = {
+  reps: 'Repeticiones',
+  time_seconds: 'Tiempo (segundos)',
+  distance_meters: 'Distancia (metros)',
+  reps_and_load: 'Repeticiones + Carga (kg)',
 };
 
 export const RACE_DISTANCE_LABELS: Record<RaceDistance, string> = {
@@ -68,9 +76,13 @@ export const AGENT_CONTEXT_VARIABLES: IAgentVariableDef[] = [
   { token: '{athlete_name}', description: 'Nombre completo o correo del atleta' },
   { token: '{primary_goal}', description: 'Objetivo principal declarado en onboarding' },
   { token: '{coaching_tone}', description: 'Tono preferido (direct, motivational, analytical)' },
+  { token: '{intensity_preference}', description: 'Exigencia solicitada (conservative, balanced, challenging)' },
   { token: '{training_why}', description: 'Motivación personal del atleta' },
   { token: '{strength_weekdays}', description: 'Días asignados a fuerza' },
   { token: '{running_weekdays}', description: 'Días asignados a running' },
+  { token: '{weekday_focus_map}', description: 'Foco personalizado por día (piernas, brazos, core, tirada larga)' },
+  { token: '{weekly_custom_config}', description: 'Reglas libres diarias + splits combinados (brazos+pecho, CACO, intervalos)' },
+  { token: '{session_duration_policy}', description: 'Política de duración: límite opcional o incremental por IA' },
   { token: '{medical_clearance}', description: 'Estado de alertas PAR-Q / clearance médico' },
   { token: '{active_limitations}', description: 'Lesiones activas, severidad y dolor /10' },
   { token: '{available_equipment}', description: 'Equipo disponible del atleta' },
@@ -155,4 +167,16 @@ export function slugify(raw: string): string {
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+const API_BASE_FOR_MEDIA = (
+  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
+).replace(/\/+$/, '');
+
+export function resolveBackendMediaUrl(mediaPath: string | null | undefined): string | null {
+  if (!mediaPath) return null;
+  if (mediaPath.startsWith('http://') || mediaPath.startsWith('https://')) {
+    return mediaPath;
+  }
+  return `${API_BASE_FOR_MEDIA}${mediaPath.startsWith('/') ? '' : '/'}${mediaPath}`;
 }
